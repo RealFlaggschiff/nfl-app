@@ -1,6 +1,6 @@
 'use strict';
 // Offline-Betrieb und Push. Die Fassung setzt das Programm beim Veröffentlichen ein; ändert sie sich, lädt das Handy die Webseite neu.
-const FASSUNG = '0ca8de5aae9a';
+const FASSUNG = 'bd608600d711';
 const SEITE = `seite-${FASSUNG}`;
 const WOCHEN = 'wochen';
 const DATEIEN = [
@@ -81,7 +81,7 @@ self.addEventListener('push', e => {
   } catch {
     // Unlesbare Nachricht: allgemeiner Text, denn eine Push-Nachricht muss immer etwas anzeigen.
   }
-  e.waitUntil(self.registration.showNotification(n.titel || 'NFL Sehenswert', {
+  e.waitUntil(self.registration.showNotification(n.titel || 'NFL Couch Coach', {
     body: n.text || 'Es gibt neue Empfehlungen.',
     icon: 'symbole/symbol-192.png',
     tag: 'woche',

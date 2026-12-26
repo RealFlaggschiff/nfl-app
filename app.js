@@ -2,6 +2,8 @@
 // Zeigt die vom Programm geschriebenen Wochendateien an und rechnet nichts selbst.
 // Texte kommen nur über textContent auf die Seite, nie als HTML.
 
+/** Stand des ganzen Programms, steht in den Einstellungen: grundlegend.sichtbar.intern. werkzeuge/bundle.sh besteht auf einer neuen Nummer. */
+const VERSION = '1.0.1';
 const STANDARD = { thema: 'handy', saison: 'neueste', nurSehenswert: false, sprueche: true, wann: 'alle', pushCode: null, startHinweisWeg: false };
 const AB_SEHENSWERT = 2;
 const NEU_LADEN_NACH = 10 * 60 * 1000;
@@ -160,13 +162,15 @@ function abschnitt(titel, spiele) {
     : [];
 }
 
-/** Kommende Woche: nur die Paarungen, je Anstoßzeit ein Kasten. */
+/** Kommende Woche: nur die Paarungen, je Tag ein Kasten. */
 function vorschauAnsicht(w) {
-  const zeiten = [...new Set(w.kommtNoch.map(s => s.zeit))];
   const anzahl = n => (n === 1 ? '1 Spiel' : `${n} Spiele`);
-  // „So 03.01. 19:00“ wird zu „So 03.01. · 19:00 Uhr“; ein offener Termin bleibt, wie er ist.
-  const mitUhrzeit = zeit => /\d$/.test(zeit);
-  const wann = zeit => (mitUhrzeit(zeit) ? `${zeit.replace(/ (\S+)$/, ' · $1')} Uhr` : zeit);
+  // „So 03.01. 19:00“ ist Tag und Uhrzeit; ein offener Termin hat keine Uhrzeit und bekommt einen eigenen Kasten.
+  const spiele = w.kommtNoch.map(s => {
+    const [, tag, uhr] = s.zeit.match(/^(.*) (\d+:\d+)$/) || [null, s.zeit, null];
+    return { paarung: s.paarung, tag, uhr };
+  });
+  const tage = [...new Set(spiele.map(s => s.tag))];
   return [
     el('header', { class: 'kopf' },
       el('div', { class: 'oben' }, `NFL ${w.saison} · ${w.name} · ${w.umfang}`),
@@ -176,13 +180,13 @@ function vorschauAnsicht(w) {
       el('div', { class: 'zahl' }, `${anzahl(w.kommtNoch.length)} · ${w.zeitraum}`)),
     startHinweis(),
     el('div', { class: 'liste' },
-      zeiten.map(zeit => {
-        const spiele = w.kommtNoch.filter(s => s.zeit === zeit);
-        return el('section', { class: 'anstoss' },
-          el('h2', null, wann(zeit), el('span', null, anzahl(spiele.length))),
-          spiele.map(s => el('div', null, s.paarung)));
+      tage.map(tag => {
+        const amTag = spiele.filter(s => s.tag === tag);
+        return el('section', { class: 'tag' },
+          el('h2', null, tag, el('span', null, anzahl(amTag.length))),
+          amTag.map(s => el('div', null, s.uhr && el('span', null, s.uhr), el('span', null, s.paarung))));
       }),
-      zeiten.some(mitUhrzeit) && el('p', { class: 'offen' }, '🕖 Zeiten in deutscher Zeit')),
+      spiele.some(s => s.uhr) && el('p', { class: 'offen' }, '🕖 Zeiten in deutscher Zeit')),
   ];
 }
 
@@ -192,7 +196,7 @@ function wochenAnsicht() {
     const text = z.fehler ? 'Diese Woche ließ sich nicht laden. Ohne Internet gibt es nur Wochen, die du schon einmal geöffnet hast.'
       : z.verzeichnis && !z.eintrag ? 'Noch keine Empfehlungen da. Nach dem nächsten Spieltag geht es los.' : 'Einen Moment …';
     return [
-      el('header', { class: 'kopf' }, el('div', { class: 'emojis', 'aria-hidden': 'true' }, '🏈🛋️🍿'), el('h1', null, z.eintrag ? z.eintrag.name : 'NFL Sehenswert')),
+      el('header', { class: 'kopf' }, el('div', { class: 'emojis', 'aria-hidden': 'true' }, '🏈🛋️🍿'), el('h1', null, z.eintrag ? z.eintrag.name : 'NFL Couch Coach')),
       el('div', { class: 'meldung' }, el('p', null, text), z.fehler && el('button', { onclick: ladeAlles }, 'Noch einmal versuchen')),
     ];
   }
@@ -257,6 +261,7 @@ function einstellungen() {
         el('button', { id: `s-thema-${w}`, 'aria-pressed': String(e.thema === w), onclick: () => { merke({ thema: w }); Thema.setze(w); male(); } }, t)))),
     schalter('👍 Nur ab Sehenswert', e.nurSehenswert, 'nur', () => { merke({ nurSehenswert: !e.nurSehenswert }); male(); }),
     schalter('💬 Sprüche zeigen', e.sprueche, 'sprueche', () => { merke({ sprueche: !e.sprueche }); male(); }),
+    el('p', { class: 'version' }, `NFL Couch Coach · Version ${VERSION}`),
   ];
 }
 
